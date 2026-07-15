@@ -110,7 +110,7 @@ function AppContent() {
             </span>
             <button 
               onClick={() => setShowControls(!showControls)}
-              className="mt-1 self-start flex items-center space-x-1 px-2 py-0.5 border border-current rounded text-[10px] uppercase hover:bg-black/50 transition-colors cursor-pointer"
+              className="mt-2 self-start flex items-center space-x-1 px-3 py-1 border border-current rounded text-xs sm:text-sm font-bold uppercase hover:bg-black/50 transition-colors cursor-pointer"
               style={{ color: boundaryColor, borderColor: `${boundaryColor}60` }}
             >
               <span>Galactic Controls</span>
@@ -137,32 +137,36 @@ function AppContent() {
         {showControls && (
           <motion.div 
             initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }}
-            className="absolute top-[80px] sm:top-[90px] left-3 sm:left-6 z-[60] p-4 bg-black/85 border rounded-lg backdrop-blur-md shadow-2xl flex flex-col space-y-4 min-w-[220px]"
+            className="absolute top-[90px] sm:top-[110px] left-3 sm:left-6 z-[60] p-5 bg-black/85 border rounded-lg backdrop-blur-md shadow-2xl flex flex-col space-y-4 min-w-[260px]"
             style={{ color: boundaryColor, borderColor: `${boundaryColor}60`, boxShadow: `0 0 15px ${boundaryColor}20` }}
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-widest">Edit Mode</span>
+              <span className="text-sm font-bold uppercase tracking-widest">Edit Mode</span>
               <button 
-                onClick={() => setIsEditMode(!isEditMode)} 
-                className={`px-3 py-1 text-xs border rounded transition-colors cursor-pointer font-bold ${isEditMode ? 'bg-current text-black border-current' : 'bg-transparent'}`}
+                onClick={() => {
+                  const newMode = !isEditMode;
+                  setIsEditMode(newMode);
+                  if (!newMode) setOrbitMode('hover');
+                }} 
+                className={`px-3 py-1 text-sm border rounded transition-colors cursor-pointer font-bold ${isEditMode ? 'bg-current text-black border-current' : 'bg-transparent'}`}
                 style={!isEditMode ? { borderColor: `${boundaryColor}60` } : {}}
               >
                 {isEditMode ? 'ON' : 'OFF'}
               </button>
             </div>
-            <p className="text-[10px] opacity-70 leading-relaxed border-b pb-3" style={{ borderColor: `${boundaryColor}30` }}>
+            <p className="text-xs opacity-70 leading-relaxed border-b pb-3" style={{ borderColor: `${boundaryColor}30` }}>
               Enable to interactively modify planet trajectory and paths.
             </p>
             
             {isEditMode && (
-              <div className="flex flex-col space-y-4">
+              <div className="flex flex-col space-y-5">
                 <div className="flex flex-col space-y-2">
-                  <span className="text-[10px] uppercase font-bold tracking-wider opacity-90">Trajectory Pattern</span>
+                  <span className="text-xs uppercase font-bold tracking-wider opacity-90">Trajectory Pattern</span>
                   {(['hover', 'orbit-ship', 'wander'] as const).map(mode => (
                     <button 
                       key={mode} 
                       onClick={() => setOrbitMode(mode)}
-                      className={`text-[10px] text-left px-3 py-1.5 rounded border transition-colors cursor-pointer tracking-wider ${orbitMode === mode ? 'bg-current text-black font-bold border-current' : 'bg-black/40'}`}
+                      className={`text-xs text-left px-3 py-2 rounded border transition-colors cursor-pointer tracking-wider ${orbitMode === mode ? 'bg-current text-black font-bold border-current' : 'bg-black/40 hover:bg-black/60'}`}
                       style={orbitMode !== mode ? { borderColor: `${boundaryColor}40` } : {}}
                     >
                       {mode === 'hover' ? 'DEFAULT HOVER' : mode === 'orbit-ship' ? 'ORBIT SHIP' : 'WANDERING'}
@@ -170,14 +174,14 @@ function AppContent() {
                   ))}
                 </div>
                 
-                <div className="flex flex-col space-y-2 border-t pt-3" style={{ borderColor: `${boundaryColor}30` }}>
-                  <span className="text-[10px] uppercase font-bold tracking-wider opacity-90">Galaxy Sector</span>
+                <div className="flex flex-col space-y-2 border-t pt-4" style={{ borderColor: `${boundaryColor}30` }}>
+                  <span className="text-xs uppercase font-bold tracking-wider opacity-90">Galaxy Sector</span>
                   <div className="flex space-x-2">
                     {[0, 1, 2].map(idx => (
                       <button 
                         key={idx} 
                         onClick={() => switchGalaxy(idx)}
-                        className={`flex-1 text-[10px] py-1.5 text-center rounded border transition-colors cursor-pointer font-bold ${currentGalaxyIndex === idx ? 'bg-current text-black border-current' : 'bg-black/40'}`}
+                        className={`flex-1 text-xs py-2 text-center rounded border transition-colors cursor-pointer font-bold ${currentGalaxyIndex === idx ? 'bg-current text-black border-current' : 'bg-black/40 hover:bg-black/60'}`}
                         style={currentGalaxyIndex !== idx ? { borderColor: `${boundaryColor}40` } : {}}
                       >
                         G-{idx+1}

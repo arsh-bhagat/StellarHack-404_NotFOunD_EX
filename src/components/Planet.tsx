@@ -168,8 +168,8 @@ function usePlanetHover(planet: PlanetDef, isTargeting: boolean, orbitMode: Orbi
         // Sweeping Lissajous curve across the whole screen
         baseX = 50;
         baseY = 50;
-        hoverX = Math.sin(t * 0.003 + index) * 40;
-        hoverY = Math.sin(t * 0.002 + index) * 35;
+        hoverX = Math.sin(t * 0.003 + index) * 30;
+        hoverY = Math.sin(t * 0.002 + index) * 25;
       }
       
       setPos({ 
