@@ -10,8 +10,15 @@ import { StarLayer } from './components/StarLayer';
 import { SettingsPanel } from './components/SettingsPanel';
 
 function AppContent() {
-  const { planets, eventLog, addLog, boundaryColor, randomizeBoundaryColor } = useSettings();
+  const { 
+    planets, eventLog, addLog, 
+    boundaryColor, randomizeBoundaryColor,
+    isEditMode, setIsEditMode,
+    orbitMode, setOrbitMode,
+    currentGalaxyIndex, switchGalaxy, isTransitioningGalaxy
+  } = useSettings();
   
+  const [showControls, setShowControls] = useState(false);
   const [appState, setAppState] = useState<AppState>('flight');
   const [targetPlanet, setTargetPlanet] = useState<PlanetDef | null>(null);
   const [zoomOrigin, setZoomOrigin] = useState<string>('50% 50%');
@@ -26,7 +33,7 @@ function AppContent() {
     addLog('[SYS] OS initialized. Awaiting commands.');
   }, []);
 
-  const handlePlanetClick = (e: React.MouseEvent<HTMLDivElement>, planet: PlanetDef) => {
+  const handlePlanetClick = (planet: PlanetDef, e: React.MouseEvent<HTMLDivElement>) => {
     if (appState !== 'flight') return;
 
     const planetRect = e.currentTarget.getBoundingClientRect();
@@ -68,6 +75,19 @@ function AppContent() {
   return (
     <div className="relative w-screen h-screen bg-black overflow-hidden flex flex-col font-mono text-primary text-sm sm:text-base selection:bg-primary/30">
       <div className="fixed inset-0 z-50 pointer-events-none crt-overlay" />
+      
+      {/* Galaxy Transition Overlay */}
+      <AnimatePresence>
+        {isTransitioningGalaxy && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5 }}
+            className="fixed inset-0 bg-black z-[100] pointer-events-none"
+          />
+        )}
+      </AnimatePresence>
 
       {/* Neon Matrix Boundary */}
       <div 
@@ -88,23 +108,90 @@ function AppContent() {
             <span className="text-[10px] sm:text-xs uppercase tracking-widest opacity-70" style={{ color: boundaryColor }}>
               StellarHack-404_NotFOunD_EX
             </span>
+            <button 
+              onClick={() => setShowControls(!showControls)}
+              className="mt-1 self-start flex items-center space-x-1 px-2 py-0.5 border border-current rounded text-[10px] uppercase hover:bg-black/50 transition-colors cursor-pointer"
+              style={{ color: boundaryColor, borderColor: `${boundaryColor}60` }}
+            >
+              <span>Galactic Controls</span>
+            </button>
           </div>
           <button 
             onClick={randomizeBoundaryColor}
-            className="p-1.5 rounded-full bg-black/50 hover:bg-black transition-colors border border-transparent hover:border-current cursor-pointer backdrop-blur-sm"
+            className="p-1.5 rounded-full bg-black/50 hover:bg-black transition-colors border border-transparent hover:border-current cursor-pointer backdrop-blur-sm self-start mt-1"
             style={{ color: boundaryColor }}
             title="Recalibrate Matrix Color"
           >
             <Dices size={16} />
           </button>
+          
+          {isEditMode && (
+            <div className="ml-2 px-2 py-1 bg-primary/20 border border-primary rounded text-[10px] font-bold uppercase animate-pulse self-start mt-1">
+              Edit Mode: ON
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Full Screen Viewport */}
-      <div 
-        ref={viewportRef}
-        className="relative w-full h-full overflow-hidden bg-[#020202]"
-      >
+      <AnimatePresence>
+        {showControls && (
+          <motion.div 
+            initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }}
+            className="absolute top-[80px] sm:top-[90px] left-3 sm:left-6 z-[60] p-4 bg-black/85 border rounded-lg backdrop-blur-md shadow-2xl flex flex-col space-y-4 min-w-[220px]"
+            style={{ color: boundaryColor, borderColor: `${boundaryColor}60`, boxShadow: `0 0 15px ${boundaryColor}20` }}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-widest">Edit Mode</span>
+              <button 
+                onClick={() => setIsEditMode(!isEditMode)} 
+                className={`px-3 py-1 text-xs border rounded transition-colors cursor-pointer font-bold ${isEditMode ? 'bg-current text-black border-current' : 'bg-transparent'}`}
+                style={!isEditMode ? { borderColor: `${boundaryColor}60` } : {}}
+              >
+                {isEditMode ? 'ON' : 'OFF'}
+              </button>
+            </div>
+            <p className="text-[10px] opacity-70 leading-relaxed border-b pb-3" style={{ borderColor: `${boundaryColor}30` }}>
+              Enable to interactively modify planet trajectory and paths.
+            </p>
+            
+            {isEditMode && (
+              <div className="flex flex-col space-y-4">
+                <div className="flex flex-col space-y-2">
+                  <span className="text-[10px] uppercase font-bold tracking-wider opacity-90">Trajectory Pattern</span>
+                  {(['hover', 'orbit-ship', 'wander'] as const).map(mode => (
+                    <button 
+                      key={mode} 
+                      onClick={() => setOrbitMode(mode)}
+                      className={`text-[10px] text-left px-3 py-1.5 rounded border transition-colors cursor-pointer tracking-wider ${orbitMode === mode ? 'bg-current text-black font-bold border-current' : 'bg-black/40'}`}
+                      style={orbitMode !== mode ? { borderColor: `${boundaryColor}40` } : {}}
+                    >
+                      {mode === 'hover' ? 'DEFAULT HOVER' : mode === 'orbit-ship' ? 'ORBIT SHIP' : 'WANDERING'}
+                    </button>
+                  ))}
+                </div>
+                
+                <div className="flex flex-col space-y-2 border-t pt-3" style={{ borderColor: `${boundaryColor}30` }}>
+                  <span className="text-[10px] uppercase font-bold tracking-wider opacity-90">Galaxy Sector</span>
+                  <div className="flex space-x-2">
+                    {[0, 1, 2].map(idx => (
+                      <button 
+                        key={idx} 
+                        onClick={() => switchGalaxy(idx)}
+                        className={`flex-1 text-[10px] py-1.5 text-center rounded border transition-colors cursor-pointer font-bold ${currentGalaxyIndex === idx ? 'bg-current text-black border-current' : 'bg-black/40'}`}
+                        style={currentGalaxyIndex !== idx ? { borderColor: `${boundaryColor}40` } : {}}
+                      >
+                        G-{idx+1}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div ref={viewportRef} className="relative w-full h-full overflow-hidden bg-[#020202]">
         <SettingsPanel />
 
         <AnimatePresence>
@@ -145,13 +232,15 @@ function AppContent() {
                 </motion.div>
 
                 <div className="absolute inset-0 z-20">
-                  {planets.map((planet) => (
+                  {planets.map((planet, index) => (
                     <Planet 
-                      key={planet.id}
+                      key={`${planet.id}-${currentGalaxyIndex}`}
                       planet={planet}
                       appState={appState}
                       isTarget={targetPlanet?.id === planet.id}
-                      onClick={(e) => handlePlanetClick(e, planet)}
+                      onClick={(e) => handlePlanetClick(planet, e)}
+                      orbitMode={orbitMode}
+                      index={index}
                     />
                   ))}
                 </div>

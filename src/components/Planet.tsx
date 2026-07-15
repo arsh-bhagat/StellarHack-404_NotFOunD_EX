@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import type { AppState, PlanetDef } from '../types';
+import type { AppState, PlanetDef, OrbitMode } from '../types';
 
 function cn(...inputs: (string | undefined | null | false)[]) {
   return inputs.filter(Boolean).join(' ');
@@ -130,7 +130,7 @@ export function AsciiPlanet({ radius, type, gradientClass }: { radius: number, t
   );
 }
 
-function usePlanetHover(planet: PlanetDef, isTargeting: boolean) {
+function usePlanetHover(planet: PlanetDef, isTargeting: boolean, orbitMode: OrbitMode, index: number) {
   const [pos, setPos] = useState({ x: '50%', y: '50%' });
   const timeRef = useRef(Math.random() * 100); 
   
@@ -145,13 +145,36 @@ function usePlanetHover(planet: PlanetDef, isTargeting: boolean) {
       lastTime = time;
       
       timeRef.current += planet.speed * delta;
+      const t = timeRef.current;
       
-      const hoverY = Math.sin(timeRef.current * 0.02) * 4; 
-      const hoverX = Math.cos(timeRef.current * 0.015) * 2.5; 
+      let hoverX = 0;
+      let hoverY = 0;
+      let baseX = 50 + planet.startX;
+      let baseY = 50 + planet.startY;
+
+      if (orbitMode === 'hover') {
+        hoverY = Math.sin(t * 0.02) * 4; 
+        hoverX = Math.cos(t * 0.015) * 2.5;
+      } else if (orbitMode === 'orbit-ship') {
+        // Ship is roughly at 50%, 65% in the container
+        baseX = 50;
+        baseY = 65;
+        // Calculate orbit radius based on planet's intended start distance or just its index
+        const orbitRadius = 25 + index * 10;
+        // Use slower speed for orbit
+        hoverX = Math.cos(t * 0.005 + index * Math.PI/2) * orbitRadius;
+        hoverY = Math.sin(t * 0.005 + index * Math.PI/2) * orbitRadius * 0.6; // Elliptical 
+      } else if (orbitMode === 'wander') {
+        // Sweeping Lissajous curve across the whole screen
+        baseX = 50;
+        baseY = 50;
+        hoverX = Math.sin(t * 0.003 + index) * 40;
+        hoverY = Math.sin(t * 0.002 + index) * 35;
+      }
       
       setPos({ 
-        x: `${50 + planet.startX + hoverX}%`, 
-        y: `${50 + planet.startY + hoverY}%` 
+        x: `${baseX + hoverX}%`, 
+        y: `${baseY + hoverY}%` 
       });
       
       req = requestAnimationFrame(animate);
@@ -159,23 +182,27 @@ function usePlanetHover(planet: PlanetDef, isTargeting: boolean) {
     
     req = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(req);
-  }, [planet, isTargeting]);
+  }, [planet, isTargeting, orbitMode, index]);
 
   useEffect(() => {
-    setPos({ x: `${50 + planet.startX}%`, y: `${50 + planet.startY}%` });
-  }, [planet.startX, planet.startY]);
+    if (orbitMode === 'hover') {
+      setPos({ x: `${50 + planet.startX}%`, y: `${50 + planet.startY}%` });
+    }
+  }, [planet.startX, planet.startY, orbitMode]);
 
   return pos;
 }
 
-export function Planet({ planet, appState, isTarget, onClick }: { 
+export function Planet({ planet, appState, isTarget, onClick, orbitMode, index }: { 
   planet: PlanetDef, 
   appState: AppState, 
   isTarget: boolean,
-  onClick: (e: React.MouseEvent<HTMLDivElement>) => void 
+  onClick: (e: React.MouseEvent<HTMLDivElement>) => void,
+  orbitMode: OrbitMode,
+  index: number
 }) {
   const isFlight = appState === 'flight';
-  const pos = usePlanetHover(planet, appState !== 'flight');
+  const pos = usePlanetHover(planet, appState !== 'flight', orbitMode, index);
 
   return (
     <motion.div
