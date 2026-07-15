@@ -126,9 +126,16 @@ function AppContent() {
           </button>
           
           {isEditMode && (
-            <div className="ml-2 px-2 py-1 bg-primary/20 border border-primary rounded text-[10px] font-bold uppercase animate-pulse self-start mt-1">
-              Edit Mode: ON
-            </div>
+            <button 
+              onClick={() => {
+                setIsEditMode(false);
+                setOrbitMode('hover');
+              }}
+              className="ml-2 px-2 py-1 bg-primary/20 border border-primary rounded text-[10px] font-bold uppercase animate-pulse self-start mt-1 hover:bg-red-900/50 hover:border-red-500 hover:text-red-400 transition-colors cursor-pointer"
+              title="Click to Disable Edit Mode"
+            >
+              [ EDIT MODE: ON ]
+            </button>
           )}
         </div>
       </div>
